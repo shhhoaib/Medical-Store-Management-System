@@ -285,6 +285,32 @@ class SettingsController:
             })
         return result
 
+    def reset_all_data(self) -> tuple:
+        session = self.db.get_session()
+        try:
+            from app.database.models import (
+                SaleItem, Sale, PurchaseItem, Purchase, MedicineBatch,
+                Medicine, Supplier, Customer, ReturnItem, Return,
+                Notification, ActivityLog
+            )
+            tables = [
+                ReturnItem, Return, SaleItem, Sale,
+                PurchaseItem, Purchase, MedicineBatch,
+                Medicine, Supplier, Customer,
+                Notification, ActivityLog
+            ]
+            for table in tables:
+                session.query(table).delete()
+            session.commit()
+            logger.info("All business data has been reset successfully")
+            return True, "All business data has been erased. Users and settings remain intact."
+        except Exception as e:
+            session.rollback()
+            logger.error(f"Reset all data error: {e}")
+            return False, f"An error occurred while resetting data: {e}"
+        finally:
+            self.db.close_session(session)
+
     def cleanup_old_backups(self, keep_days: int = 30) -> int:
         session = self.db.get_session()
         try:

@@ -109,7 +109,7 @@ class MainWindow(QMainWindow):
         self.dashboard_view = DashboardView(
             self.report_controller, self.medicine_controller,
             self.sale_controller, self.supplier_controller,
-            self.customer_controller
+            self.customer_controller, self.settings_controller
         )
         self.dashboard_view.navigate_requested.connect(self.on_navigation)
         self.medicine_view = MedicineView(self.medicine_controller)

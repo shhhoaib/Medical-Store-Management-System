@@ -7,19 +7,21 @@ from PySide6.QtGui import QFont, QColor
 
 from app.views.components.cards import StatCard, ActionCard, AlertCard
 from app.views.components.charts import SalesChart, PieChart
+from app.views.components.dialogs import ConfirmDialog
 
 
 class DashboardView(QFrame):
     navigate_requested = Signal(int)
 
     def __init__(self, report_controller, medicine_controller, sale_controller,
-                 supplier_controller, customer_controller, parent=None):
+                 supplier_controller, customer_controller, settings_controller=None, parent=None):
         super().__init__(parent)
         self.report_controller = report_controller
         self.medicine_controller = medicine_controller
         self.sale_controller = sale_controller
         self.supplier_controller = supplier_controller
         self.customer_controller = customer_controller
+        self.settings_controller = settings_controller
         self.is_dark = False
         self.build_ui()
         self._refresh_timer = QTimer(self)
@@ -65,6 +67,12 @@ class DashboardView(QFrame):
         refresh_btn.setCursor(Qt.PointingHandCursor)
         refresh_btn.clicked.connect(self.refresh)
         header.addWidget(refresh_btn)
+
+        reset_btn = QPushButton("🗑 Reset All Data")
+        reset_btn.setObjectName("resetDataBtn")
+        reset_btn.setCursor(Qt.PointingHandCursor)
+        reset_btn.clicked.connect(self._confirm_reset_data)
+        header.addWidget(reset_btn)
 
         layout.addLayout(header)
 
@@ -297,6 +305,32 @@ class DashboardView(QFrame):
     def refresh(self):
         self.load_dashboard_data()
 
+    def _confirm_reset_data(self):
+        if not self.settings_controller:
+            return
+        confirmed = ConfirmDialog.show_confirm(
+            "Reset All Data",
+            "This will permanently erase all medicines, sales, purchases,\nsuppliers, customers, and transaction history.\n\nUser accounts and settings will be kept.\n\nAre you sure?",
+            "danger",
+            self
+        )
+        if not confirmed:
+            return
+        confirmed2 = ConfirmDialog.show_confirm(
+            "Final Confirmation",
+            "This action CANNOT be undone. All business data will be lost.\n\nProceed with reset?",
+            "danger",
+            self
+        )
+        if not confirmed2:
+            return
+        success, msg = self.settings_controller.reset_all_data()
+        if success:
+            ConfirmDialog.show_confirm("Success", msg, "info", self)
+            self.refresh()
+        else:
+            ConfirmDialog.show_confirm("Error", msg, "danger", self)
+
     def apply_styles(self):
         from app.config import ThemeManager
         t = ThemeManager.current_theme()
@@ -330,6 +364,11 @@ class DashboardView(QFrame):
                 border-radius: 10px; padding: 8px 20px; font-size: 12px; font-weight: bold;
             }}
             QPushButton#refreshBtn:hover {{ background-color: {hover}; border-color: {p}; color: {p}; }}
+            QPushButton#resetDataBtn {{
+                background-color: {surface}; color: #EF4444; border: 1px solid #EF4444;
+                border-radius: 10px; padding: 8px 20px; font-size: 12px; font-weight: bold;
+            }}
+            QPushButton#resetDataBtn:hover {{ background-color: #EF4444; color: #FFFFFF; }}
             QFrame#chartContainer, QFrame#actionsContainer, QFrame#alertsContainer {{
                 background-color: {surface}; border: 1px solid {border}; border-radius: 16px;
             }}
